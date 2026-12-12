@@ -235,9 +235,7 @@ void W_AddFile (char *filename)
         length = header.numlumps * (int) sizeof (filelump_t);
         if (length / (int) sizeof (filelump_t) != header.numlumps)
             I_Error ("W_AddFile: lump directory size overflow");
-        /* Zone heap, not malloc: lumpinfo uses realloc/malloc on the sbrk
-         * heap; freeing a large malloc'd directory right after has been
-         * observed to break lump names (e.g. PNAMES missing). */
+        /* Keep temporary and persistent WAD tables in the checked zone. */
         dirbuf = (filelump_t *) Z_Malloc (length, PU_STATIC, 0);
         fileinfo = dirbuf;
         if (lseek (handle, header.infotableofs, SEEK_SET) == (off_t) -1)
@@ -248,10 +246,19 @@ void W_AddFile (char *filename)
 
 
     // Fill in lumpinfo
-    lumpinfo = realloc (lumpinfo, numlumps*sizeof(lumpinfo_t));
-
-    if (!lumpinfo)
-        I_Error ("Couldn't realloc lumpinfo");
+    /* Keep directory metadata in the same checked zone as the other WAD
+     * tables, rather than growing a separate libc heap allocation.
+     * Preserve entries when an additional WAD is appended.
+     */
+    {
+        lumpinfo_t *oldinfo = lumpinfo;
+        lumpinfo = Z_Malloc (numlumps*sizeof(lumpinfo_t), PU_STATIC, NULL);
+        if (oldinfo)
+        {
+            memcpy (lumpinfo, oldinfo, startlump*sizeof(lumpinfo_t));
+            Z_Free (oldinfo);
+        }
+    }
 
     lump_p = &lumpinfo[startlump];
 
@@ -363,8 +370,8 @@ void W_InitMultipleFiles (char** filenames)
     // open all the files, load headers, and count lumps
     numlumps = 0;
 
-    // will be realloced as lumps are added
-    lumpinfo = malloc(1);
+    // The zone-owned directory grows as lumps are added.
+    lumpinfo = NULL;
 
     for ( ; *filenames ; filenames++)
         W_AddFile (*filenames);
@@ -374,10 +381,7 @@ void W_InitMultipleFiles (char** filenames)
 
     // set up caching
     size = numlumps * sizeof(*lumpcache);
-    lumpcache = malloc (size);
-
-    if (!lumpcache)
-        I_Error ("Couldn't allocate lumpcache");
+    lumpcache = Z_Malloc (size, PU_STATIC, NULL);
 
     memset (lumpcache,0, size);
 }
@@ -417,7 +421,8 @@ int W_NumLumps (void)
 
 int W_CheckNumForName (char* name)
 {
-    char        name8[8];
+    /* Eight-byte WAD names still need a terminator for strupr. */
+    char        name8[9];
     lumpinfo_t* lump_p;
 
     /*

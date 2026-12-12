@@ -113,7 +113,8 @@ R_InstallSpriteLump
 
     if (frame >= 29 || rotation > 8)
         I_Error("R_InstallSpriteLump: "
-                "Bad frame characters in lump %i", lump);
+                "Bad frame characters in lump %i (%.8s, frame %u, rotation %u)",
+                lump, lumpinfo[lump].name, frame, rotation);
 
     if ((int)frame > maxframe)
         maxframe = frame;

@@ -560,6 +560,29 @@ void D_DoomMain (void)
     startmap     = 1;
     autostart    = false;
 
+#ifdef ZCORE_DOOM
+    /* Linux launch options, using DOOM's episode/map and skill conventions. */
+    int warp = M_CheckParm ("-warp");
+    int skill = M_CheckParm ("-skill");
+    if (warp)
+    {
+        if (warp + 2 >= myargc)
+            I_Error ("-warp requires episode and map");
+        startepisode = atoi (myargv[warp + 1]);
+        startmap = atoi (myargv[warp + 2]);
+        if (startepisode != 1 || startmap < 1 || startmap > 9)
+            I_Error ("Shareware maps are episode 1, maps 1 through 9");
+        autostart = true;
+    }
+    if (skill)
+    {
+        if (skill + 1 >= myargc || atoi (myargv[skill + 1]) < 1 ||
+            atoi (myargv[skill + 1]) > 5)
+            I_Error ("-skill requires 1 through 5");
+        startskill = atoi (myargv[skill + 1]) - 1;
+    }
+#endif
+
     /* Custom title */
     printf ( "----------------------------\n"
              "RISC-V DOOM Startup v%i.%i\n"

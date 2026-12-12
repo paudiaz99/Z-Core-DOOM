@@ -4,7 +4,7 @@ CC = $(CROSS)gcc
 OBJCOPY = $(CROSS)objcopy
 SIZE = $(CROSS)size
 
-CFLAGS=-std=gnu99 -Wall -O1 -march=rv32im_zicsr -mabi=ilp32 -mstrict-align -ffreestanding -nostdlib -fno-builtin -fno-strict-aliasing -fomit-frame-pointer -Wl,--gc-sections,--no-warn-mismatch -I..
+CFLAGS=-std=gnu99 -Wall -O1 -march=rv32imc_zicsr -mabi=ilp32 -mstrict-align -ffreestanding -nostdlib -fno-builtin -fno-strict-aliasing -fomit-frame-pointer -Wl,--gc-sections,--no-warn-mismatch -I..
 CFLAGS += -Wno-incompatible-pointer-types -Wno-int-conversion
 
 CFLAGS += \

@@ -104,6 +104,8 @@ void Z_Init (void)
     int         size;
 
     mainzone = (memzone_t *)I_ZoneBase (&size);
+    if (!mainzone || size <= sizeof(memzone_t) + sizeof(memblock_t))
+        I_Error ("Z_Init: no usable zone memory");
     mainzone->size = size;
 
     // set the entire zone to one free block
